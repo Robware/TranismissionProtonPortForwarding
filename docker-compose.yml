@@ -1,0 +1,47 @@
+services:
+  transmission:
+    image: linuxserver/transmission
+    network_mode: service:wireguard
+    depends_on:
+      - wireguard
+    environment:
+      PGID: '3001'
+      PUID: '568'
+      TZ: Europe/London
+    pull_policy: always
+    restart: always
+    volumes:
+      - /path/to/download/dir:/downloads
+
+  wireguard:
+    image: linuxserver/wireguard
+    environment:
+      PGID: '0'
+      PUID: '0'
+      TZ: Europe/London
+    ports:
+      - '9091:9091'
+    pull_policy: always
+    restart: always
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=0
+      - net.ipv4.conf.all.src_valid_mark=1
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    volumes:
+      - /path/to/wireguard/config/dir:/config
+      - /lib/modules:/lib/modules
+
+  natpmpc:
+    build:
+      context: .
+      dockerfile: natpmpc.dockerfile
+    depends_on:
+      - wireguard
+      - transmission
+    # environment:
+    #   - TRANSMISSION_HOST: localhost
+    #   - TRANSMISSION_PORT: 9091
+    network_mode: service:wireguard
+    restart: unless-stopped
